@@ -204,6 +204,76 @@
   .chip.crit-low { background: rgba(74,222,128,0.12); color: var(--low); border-color: rgba(74,222,128,0.3); }
   .chip.crit-tbd { background: rgba(148,163,184,0.12); color: var(--tbd); border-color: rgba(148,163,184,0.3); }
   .chip.has-note { background: rgba(74,222,128,0.1); color: var(--low); border-color: rgba(74,222,128,0.3); }
+  .chip.has-override { background: rgba(110,168,254,0.12); color: var(--accent); border-color: rgba(110,168,254,0.35); }
+
+  /* ====== Drag + inline edit styling ====== */
+  .card { cursor: grab; }
+  .card.dragging { opacity: 0.4; cursor: grabbing; }
+  .cards.drop-ready { outline: 2px dashed var(--accent); outline-offset: -4px; border-radius: 10px; min-height: 60px; }
+  .column.drop-target .column-head { color: var(--accent); }
+
+  .editable { position: relative; }
+  .editable:hover { background: rgba(110,168,254,0.08); cursor: text; border-radius: 4px; outline: 1px dashed rgba(110,168,254,0.3); }
+  .editing { background: var(--panel-2) !important; outline: 2px solid var(--accent) !important; cursor: text; }
+  .card .next-action.editing,
+  .card .owner.editing,
+  .detail .editing { outline-offset: 2px; }
+
+  .crit-menu {
+    position: absolute; z-index: 100;
+    background: var(--panel-2); border: 1px solid var(--border-hi);
+    border-radius: 8px; padding: 4px; box-shadow: 0 10px 24px rgba(0,0,0,0.5);
+    display: flex; flex-direction: column; gap: 2px; min-width: 130px;
+  }
+  .crit-menu button {
+    all: unset; padding: 6px 10px; border-radius: 6px; cursor: pointer;
+    font-size: 12px; color: var(--text);
+  }
+  .crit-menu button:hover { background: var(--panel-hover); }
+  .crit-menu button.selected { background: var(--panel-hover); font-weight: 600; }
+
+  /* Sync indicator */
+  .sync-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 9px; border-radius: 999px; font-size: 11px;
+    background: var(--panel-2); border: 1px solid var(--border);
+    color: var(--text-dim);
+  }
+  .sync-chip.syncing { color: var(--accent); border-color: rgba(110,168,254,0.4); }
+  .sync-chip.error   { color: var(--vhigh);  border-color: rgba(248,113,113,0.4); }
+  .sync-chip.ok      { color: var(--low);    border-color: rgba(74,222,128,0.4); }
+  .sync-chip .dot {
+    width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+  }
+  .sync-chip.syncing .dot { animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  /* Settings modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+    display: none; align-items: center; justify-content: center; z-index: 200;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border-hi);
+    border-radius: 12px; padding: 20px; max-width: 480px; width: 90%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .modal h3 { margin: 0 0 12px; }
+  .modal p { color: var(--text-dim); font-size: 12px; margin: 6px 0; }
+  .modal input[type=password], .modal input[type=text] {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 10px; border-radius: 8px;
+    font-size: 13px; font-family: monospace; outline: none; margin-top: 8px;
+  }
+  .modal input:focus { border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+  .modal-actions button {
+    all: unset; padding: 7px 14px; border-radius: 8px; cursor: pointer;
+    font-size: 12px; font-weight: 500;
+  }
+  .modal-actions .btn-secondary { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
+  .modal-actions .btn-primary   { background: var(--accent); color: #0b0f17; font-weight: 600; }
 
   .empty-col { text-align: center; color: var(--muted); font-size: 11px; padding: 20px 8px; opacity: 0.6; }
   .no-results { grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--muted); }
@@ -289,11 +359,25 @@
     </div>
   </div>
   <div class="spacer"></div>
+  <span class="sync-chip" id="sync-chip" title="Click for settings"><span class="dot"></span><span id="sync-text">Local only</span></span>
   <a class="hub-link" href="https://yogeshi307035.github.io/pm-dashboard-v2/" title="Back to PM Dashboard">← PM Dashboard</a>
   <button class="refresh-btn" id="refresh-btn" title="Refresh from SharePoint">
     <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
     <span id="refresh-label">Reload</span>
   </button>
+</div>
+
+<div class="modal-backdrop" id="settings-modal">
+  <div class="modal">
+    <h3>GitHub sync</h3>
+    <p>Edits are stored in <code>data/overrides.json</code> in this tracker's GitHub repo. Uses the same PAT as PM Dashboard (<code>pm-dashboard-pat-v1</code>).</p>
+    <p><a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">Create a fine-grained PAT</a> with <strong>Contents: Read & Write</strong> on <code>yogeshI307035/tuv-nord-tracker</code>.</p>
+    <input type="password" id="pat-input" placeholder="ghp_… or github_pat_…" autocomplete="off">
+    <div class="modal-actions">
+      <button class="btn-secondary" id="pat-cancel">Cancel</button>
+      <button class="btn-primary" id="pat-save">Save</button>
+    </div>
+  </div>
 </div>
 
 <div class="controls">
@@ -323,30 +407,42 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
-const NOTES_KEY = 'tuv-nord-tracker-notes-v1';
+/* ========== Config ========== */
+const NOTES_KEY        = 'tuv-nord-tracker-notes-v1';       // legacy local notes
+const PAT_KEY          = 'pm-dashboard-pat-v1';             // reused from PM Dashboard
+const PENDING_KEY      = 'tuv-nord-tracker-pending-v1';     // offline queue
+const REPO_OWNER       = 'yogeshI307035';
+const REPO_NAME        = 'tuv-nord-tracker';
+const BRANCH           = 'main';
+const OVERRIDES_PATH   = 'data/overrides.json';
+const API_BASE         = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/`;
 
-// Status columns. Known statuses from the sheet: 'In Progress', 'Waiting for Feedback'.
-// Add common future statuses so they render correctly when they appear.
+/* Status columns. Known statuses from the sheet: 'In Progress', 'Waiting for Feedback'. */
 const COLUMNS = [
-  { id: 'InProgress', label: 'In Progress',           color: 'var(--col-progress)', match: ['In Progress'] },
-  { id: 'Waiting',    label: 'Waiting for Feedback',  color: 'var(--col-waiting)',  match: ['Waiting for Feedback', 'Waiting'] },
-  { id: 'Blocked',    label: 'Blocked',               color: 'var(--vhigh)',        match: ['Blocked'] },
-  { id: 'Done',       label: 'Completed',             color: 'var(--col-done)',     match: ['Completed', 'Done', 'Resolved'], hideByDefault: true },
+  { id: 'InProgress', label: 'In Progress',           color: 'var(--col-progress)', canonical: 'In Progress',         match: ['In Progress'] },
+  { id: 'Waiting',    label: 'Waiting for Feedback',  color: 'var(--col-waiting)',  canonical: 'Waiting for Feedback', match: ['Waiting for Feedback', 'Waiting'] },
+  { id: 'Blocked',    label: 'Blocked',               color: 'var(--vhigh)',        canonical: 'Blocked',             match: ['Blocked'] },
+  { id: 'Done',       label: 'Completed',             color: 'var(--col-done)',     canonical: 'Completed',           match: ['Completed', 'Done', 'Resolved'] },
 ];
 
+const CRIT_VALUES = ['Very High', 'High', 'Medium', 'Low', 'TBD'];
 const CRIT_ORDER = { 'very high': 0, 'high': 1, 'medium': 2, 'low': 3, 'tbd': 4, '': 5 };
 
+/* ========== State ========== */
 let DATA = { rows: [], generated_at: '' };
+let OVERRIDES = { version: 1, updated_at: '', overrides: {} };
+let OVERRIDES_SHA = null;
+let PAT = localStorage.getItem(PAT_KEY) || '';
 let CURRENT_ID = null;
 let FILTERED = [];
 let STATE = { search: '', criticality: '', owner: '', onlyNotes: false, showDone: false };
+let SYNC_IN_FLIGHT = false;
+let PENDING_WRITE = false; // queue coalescer
 
-/* ---------- Notes ---------- */
-function loadNotes() { try { return JSON.parse(localStorage.getItem(NOTES_KEY) || '{}'); } catch { return {}; } }
-function saveNotes(n) { localStorage.setItem(NOTES_KEY, JSON.stringify(n)); }
-function hasNote(id) { const n = loadNotes()[id]; return !!(n && n.text && n.text.trim()); }
+/* ========== Legacy local-notes migration helper ========== */
+function loadLegacyNotes() { try { return JSON.parse(localStorage.getItem(NOTES_KEY) || '{}'); } catch { return {}; } }
 
-/* ---------- Helpers ---------- */
+/* ========== Helpers ========== */
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 function linkify(s) { return esc(s).replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>'); }
 function critKey(c) { return (c || '').trim().toLowerCase(); }
@@ -357,25 +453,45 @@ function critClass(c) {
   return '';
 }
 
-/* ---------- Filtering ---------- */
+/* ========== Merge overrides into rows ========== */
+function mergedRow(r) {
+  const ov = OVERRIDES.overrides[r.id] || {};
+  return {
+    ...r,
+    status:       ov.status       ?? r.status,
+    criticality:  ov.criticality  ?? r.criticality,
+    owner:        ov.owner        ?? r.owner,
+    next_action:  ov.next_action  ?? r.next_action,
+    notes:        ov.notes        ?? '',
+    notes_updated: ov.notes_updated ?? '',
+    _ov: ov,
+  };
+}
+function allRows() { return DATA.rows.map(mergedRow); }
+function hasOverride(r) {
+  const ov = r._ov || {};
+  return !!(ov.status || ov.criticality || ov.owner || ov.next_action);
+}
+function hasNote(r) { return !!(r.notes && r.notes.trim()); }
+
+/* ========== Filter ========== */
 function applyFilters() {
   const q = STATE.search.trim().toLowerCase();
-  return DATA.rows.filter(r => {
+  return allRows().filter(r => {
     if (STATE.criticality && (r.criticality || '').trim() !== STATE.criticality) return false;
     if (STATE.owner && r.owner !== STATE.owner) return false;
-    if (STATE.onlyNotes && !hasNote(r.id)) return false;
+    if (STATE.onlyNotes && !hasNote(r)) return false;
     if (q) {
-      const hay = [r.topic, r.owner, r.next_action, r.criticality, r.status].join(' ').toLowerCase();
+      const hay = [r.topic, r.owner, r.next_action, r.criticality, r.status, r.notes].join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
   });
 }
 
-/* ---------- Render ---------- */
+/* ========== Render ========== */
 function render() {
   const rows = applyFilters();
-  const notes = loadNotes();
   const board = document.getElementById('board');
 
   const buckets = new Map(COLUMNS.map(c => [c.id, []]));
@@ -387,7 +503,6 @@ function render() {
     else unknown.push(r);
   });
 
-  // Sort inside each column: criticality then topic
   const sorter = (a, b) => {
     const ca = CRIT_ORDER[critKey(a.criticality)] ?? 5;
     const cb = CRIT_ORDER[critKey(b.criticality)] ?? 5;
@@ -395,18 +510,11 @@ function render() {
     return (a.topic || '').localeCompare(b.topic || '');
   };
   buckets.forEach(arr => arr.sort(sorter));
-  if (unknown.length) {
-    // Put unknowns into "Blocked" column visually? No — into a separate Other column.
-    buckets.set('__other', unknown.sort(sorter));
-  }
+  if (unknown.length) buckets.set('__other', unknown.sort(sorter));
 
-  // Flat for keyboard nav
   FILTERED = [];
   COLUMNS.forEach(c => FILTERED.push(...(buckets.get(c.id) || [])));
   if (buckets.has('__other')) FILTERED.push(...buckets.get('__other'));
-
-  const visibleCols = COLUMNS.filter(c => !(c.hideByDefault));
-  const otherItems = buckets.get('__other') || [];
 
   if (rows.length === 0) {
     board.innerHTML = `<div class="no-results"><h3>No matches</h3><div>Try clearing filters.</div></div>`;
@@ -414,53 +522,78 @@ function render() {
     return;
   }
 
-  let html = visibleCols.map(c => {
+  let html = COLUMNS.map(c => {
     const items = buckets.get(c.id) || [];
     return `
-      <div class="column">
+      <div class="column" data-col="${c.id}">
         <div class="column-head">
           <span class="swatch" style="background:${c.color}"></span>
           <span class="name">${c.label}</span>
           <span class="count">${items.length}</span>
         </div>
-        <div class="cards">
-          ${items.length ? items.map(r => cardHtml(r, notes)).join('') : `<div class="empty-col">Nothing here.</div>`}
+        <div class="cards" data-col="${c.id}" data-canonical="${esc(c.canonical)}">
+          ${items.length ? items.map(cardHtml).join('') : `<div class="empty-col">Drop here</div>`}
         </div>
       </div>`;
   }).join('');
 
+  const otherItems = buckets.get('__other') || [];
   if (otherItems.length) {
     html += `
-      <div class="column">
+      <div class="column" data-col="__other">
         <div class="column-head">
           <span class="swatch" style="background:var(--col-other)"></span>
           <span class="name">Other</span>
           <span class="count">${otherItems.length}</span>
         </div>
-        <div class="cards">${otherItems.map(r => cardHtml(r, notes)).join('')}</div>
+        <div class="cards" data-col="__other">${otherItems.map(cardHtml).join('')}</div>
       </div>`;
   }
 
   board.innerHTML = html;
+
+  // Card click + drag
   board.querySelectorAll('.card').forEach(el => {
-    el.addEventListener('click', () => openDetail(el.dataset.id));
+    el.addEventListener('click', ev => {
+      if (ev.target.closest('.editable.editing, input, textarea, .crit-menu')) return;
+      openDetail(el.dataset.id);
+    });
+    el.addEventListener('dragstart', onDragStart);
+    el.addEventListener('dragend', onDragEnd);
     if (el.dataset.id === CURRENT_ID) el.classList.add('active');
   });
+  // Column drop targets
+  board.querySelectorAll('.cards').forEach(z => {
+    z.addEventListener('dragover', onDragOver);
+    z.addEventListener('dragleave', onDragLeave);
+    z.addEventListener('drop', onDrop);
+  });
+  // Inline edits on cards
+  board.querySelectorAll('.card .owner.editable').forEach(el =>
+    el.addEventListener('click', ev => { ev.stopPropagation(); startTextEdit(el, el.dataset.id, 'owner'); }));
+  board.querySelectorAll('.card .next-action.editable').forEach(el =>
+    el.addEventListener('click', ev => { ev.stopPropagation(); startTextEdit(el, el.dataset.id, 'next_action'); }));
+  board.querySelectorAll('.card .chip.crit-pick').forEach(el =>
+    el.addEventListener('click', ev => { ev.stopPropagation(); openCritMenu(el, el.dataset.id); }));
+
   updateMeta(rows);
 }
 
-function cardHtml(r, notes) {
+function cardHtml(r) {
   const crit = (r.criticality || '').trim();
-  const noted = notes[r.id] && notes[r.id].text && notes[r.id].text.trim();
+  const noted = hasNote(r);
+  const edited = hasOverride(r);
   return `
-    <div class="card ${critClass(crit)}" data-id="${esc(r.id)}">
+    <div class="card ${critClass(crit)}" data-id="${esc(r.id)}" draggable="true">
       <div class="stripe"></div>
-      <div class="owner">${esc(r.owner || '—')}</div>
+      <div class="owner editable" data-id="${esc(r.id)}" title="Click to edit owner">${esc(r.owner || '—')}</div>
       <div class="title">${esc(r.topic)}</div>
-      ${r.next_action ? `<div class="next-action">→ ${esc(r.next_action)}</div>` : ''}
+      ${r.next_action ? `<div class="next-action editable" data-id="${esc(r.id)}" title="Click to edit">→ ${esc(r.next_action)}</div>` : `<div class="next-action editable" data-id="${esc(r.id)}" title="Click to add next action" style="opacity:0.5;">→ Add next action…</div>`}
       <div class="chips">
-        ${crit ? `<span class="chip ${critClass(crit)}">${esc(crit)}</span>` : ''}
+        ${crit ? `<span class="chip ${critClass(crit)} crit-pick" data-id="${esc(r.id)}" title="Click to change criticality">${esc(crit)}</span>`
+               : `<span class="chip crit-pick" data-id="${esc(r.id)}" title="Set criticality">Set criticality</span>`}
         ${noted ? `<span class="chip has-note">✎ noted</span>` : ''}
+        ${edited ? `<span class="chip has-override" title="Edited since last sheet refresh">● edited</span>` : ''}
       </div>
     </div>`;
 }
@@ -469,18 +602,237 @@ function updateMeta(rows) {
   document.getElementById('meta').textContent = `${rows.length} shown · of ${DATA.rows.length} total`;
 }
 
-/* ---------- Side sheet ---------- */
+/* ========== Inline text edit ========== */
+function startTextEdit(el, id, field) {
+  if (el.classList.contains('editing')) return;
+  const current = (OVERRIDES.overrides[id] && OVERRIDES.overrides[id][field])
+                  ?? (DATA.rows.find(x => x.id === id) || {})[field] ?? '';
+  const prefix = field === 'next_action' ? '→ ' : '';
+  el.classList.add('editing');
+  el.innerHTML = '';
+  const input = document.createElement(field === 'next_action' ? 'textarea' : 'input');
+  if (input.tagName === 'INPUT') input.type = 'text';
+  input.value = current;
+  input.style.cssText = 'width:100%;background:transparent;color:inherit;border:0;outline:none;font:inherit;resize:vertical;';
+  if (input.tagName === 'TEXTAREA') input.rows = 2;
+  el.appendChild(input);
+  input.focus();
+  input.select();
+
+  const commit = async (save) => {
+    el.classList.remove('editing');
+    if (save) {
+      const val = input.value.trim();
+      await setOverride(id, field, val || null);
+    } else {
+      render(); // rollback UI
+    }
+  };
+  input.addEventListener('blur', () => commit(true));
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); commit(false); }
+    if (e.key === 'Enter' && (input.tagName === 'INPUT' || e.metaKey || e.ctrlKey)) { e.preventDefault(); input.blur(); }
+  });
+}
+
+/* ========== Criticality dropdown ========== */
+function openCritMenu(anchor, id) {
+  document.querySelectorAll('.crit-menu').forEach(m => m.remove());
+  const current = (OVERRIDES.overrides[id]?.criticality)
+                  ?? (DATA.rows.find(x => x.id === id) || {}).criticality
+                  ?? '';
+  const rect = anchor.getBoundingClientRect();
+  const menu = document.createElement('div');
+  menu.className = 'crit-menu';
+  menu.innerHTML = CRIT_VALUES.map(v =>
+    `<button data-v="${esc(v)}" class="${v === current.trim() ? 'selected' : ''}">${esc(v)}</button>`
+  ).join('') + `<button data-v="" style="color:var(--muted);">Clear</button>`;
+  menu.style.left = rect.left + 'px';
+  menu.style.top = (rect.bottom + window.scrollY + 4) + 'px';
+  document.body.appendChild(menu);
+
+  menu.querySelectorAll('button').forEach(b => {
+    b.addEventListener('click', async ev => {
+      ev.stopPropagation();
+      const v = b.dataset.v;
+      menu.remove();
+      await setOverride(id, 'criticality', v || null);
+    });
+  });
+  setTimeout(() => {
+    const away = e => { if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener('click', away); } };
+    document.addEventListener('click', away);
+  }, 0);
+}
+
+/* ========== Drag & drop ========== */
+let DRAG_ID = null;
+function onDragStart(e) {
+  DRAG_ID = e.currentTarget.dataset.id;
+  e.currentTarget.classList.add('dragging');
+  try { e.dataTransfer.setData('text/plain', DRAG_ID); } catch {}
+  e.dataTransfer.effectAllowed = 'move';
+}
+function onDragEnd(e) {
+  e.currentTarget.classList.remove('dragging');
+  document.querySelectorAll('.drop-ready').forEach(z => z.classList.remove('drop-ready'));
+  document.querySelectorAll('.drop-target').forEach(z => z.classList.remove('drop-target'));
+  DRAG_ID = null;
+}
+function onDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  e.currentTarget.classList.add('drop-ready');
+  const col = e.currentTarget.closest('.column');
+  if (col) col.classList.add('drop-target');
+}
+function onDragLeave(e) {
+  e.currentTarget.classList.remove('drop-ready');
+  const col = e.currentTarget.closest('.column');
+  if (col) col.classList.remove('drop-target');
+}
+async function onDrop(e) {
+  e.preventDefault();
+  const zone = e.currentTarget;
+  zone.classList.remove('drop-ready');
+  const colId = zone.dataset.col;
+  const canonical = zone.dataset.canonical;
+  if (!DRAG_ID || !canonical) return;
+
+  const id = DRAG_ID;
+  const r = allRows().find(x => x.id === id);
+  if (!r) return;
+  if ((r.status || '').trim() === canonical) return; // no-op
+  await setOverride(id, 'status', canonical);
+}
+
+/* ========== Set override + persist ========== */
+async function setOverride(id, field, value) {
+  // Remove override if value equals current sheet value or is null/empty
+  const row = DATA.rows.find(x => x.id === id);
+  if (!row) return;
+  OVERRIDES.overrides[id] = OVERRIDES.overrides[id] || {};
+  const sheetVal = (row[field] ?? '').toString();
+  const newVal = (value ?? '').toString();
+  if (!newVal || newVal === sheetVal) {
+    delete OVERRIDES.overrides[id][field];
+    if (Object.keys(OVERRIDES.overrides[id]).length === 0) delete OVERRIDES.overrides[id];
+  } else {
+    OVERRIDES.overrides[id][field] = value;
+  }
+  OVERRIDES.updated_at = new Date().toISOString();
+  render();
+  if (CURRENT_ID === id) openDetail(id); // refresh side panel
+  await scheduleWrite();
+}
+
+/* ========== Notes ==========*/
+async function setNote(id, text) {
+  OVERRIDES.overrides[id] = OVERRIDES.overrides[id] || {};
+  if (text && text.trim()) {
+    OVERRIDES.overrides[id].notes = text;
+    OVERRIDES.overrides[id].notes_updated = new Date().toISOString();
+  } else {
+    delete OVERRIDES.overrides[id].notes;
+    delete OVERRIDES.overrides[id].notes_updated;
+    if (Object.keys(OVERRIDES.overrides[id]).length === 0) delete OVERRIDES.overrides[id];
+  }
+  OVERRIDES.updated_at = new Date().toISOString();
+  render();
+  await scheduleWrite();
+}
+
+/* ========== GitHub write with coalescing ========== */
+async function scheduleWrite() {
+  queuePending(OVERRIDES);
+  if (SYNC_IN_FLIGHT) { PENDING_WRITE = true; return; }
+  SYNC_IN_FLIGHT = true;
+  PENDING_WRITE = false;
+  try {
+    setSync('syncing', 'Syncing…');
+    if (!PAT) { setSync('local', 'Local only · set PAT'); return; }
+    await writeOverrides();
+    clearPending();
+    setSync('ok', 'Synced');
+  } catch (e) {
+    setSync('error', 'Sync failed');
+    toast('err', 'Sync failed', String(e));
+  } finally {
+    SYNC_IN_FLIGHT = false;
+    if (PENDING_WRITE) { scheduleWrite(); }
+  }
+}
+
+async function writeOverrides() {
+  const json = JSON.stringify(OVERRIDES, null, 2) + '\n';
+  const b64 = btoa(unescape(encodeURIComponent(json)));
+  const body = {
+    message: `Update overrides · ${Object.keys(OVERRIDES.overrides).length} cards`,
+    content: b64,
+    branch: BRANCH,
+  };
+  if (OVERRIDES_SHA) body.sha = OVERRIDES_SHA;
+
+  let res = await fetch(API_BASE + OVERRIDES_PATH, {
+    method: 'PUT',
+    headers: {
+      Authorization: 'Bearer ' + PAT,
+      'Content-Type': 'application/json',
+      Accept: 'application/vnd.github+json',
+    },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 409 || res.status === 422) {
+    // sha out of date — refetch and retry once
+    const fresh = await fetchOverridesFromGitHub();
+    OVERRIDES_SHA = fresh.sha;
+    body.sha = fresh.sha;
+    res = await fetch(API_BASE + OVERRIDES_PATH, {
+      method: 'PUT',
+      headers: { Authorization: 'Bearer ' + PAT, 'Content-Type': 'application/json', Accept: 'application/vnd.github+json' },
+      body: JSON.stringify(body),
+    });
+  }
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(`${res.status}: ${err.message || 'write failed'}`);
+  }
+  const result = await res.json();
+  OVERRIDES_SHA = result.content.sha;
+}
+
+async function fetchOverridesFromGitHub() {
+  const headers = PAT ? { Authorization: 'Bearer ' + PAT, Accept: 'application/vnd.github+json' } : { Accept: 'application/vnd.github+json' };
+  const res = await fetch(API_BASE + OVERRIDES_PATH + '?ref=' + BRANCH + '&_=' + Date.now(), { headers, cache: 'no-store' });
+  if (res.status === 404) return { sha: null, content: { version: 1, overrides: {} } };
+  if (!res.ok) throw new Error('fetch overrides HTTP ' + res.status);
+  const data = await res.json();
+  const content = JSON.parse(atob(data.content.replace(/\n/g, '')));
+  return { sha: data.sha, content };
+}
+
+function queuePending(ov) { try { localStorage.setItem(PENDING_KEY, JSON.stringify(ov)); } catch {} }
+function clearPending() { localStorage.removeItem(PENDING_KEY); }
+function loadPending() { try { return JSON.parse(localStorage.getItem(PENDING_KEY) || 'null'); } catch { return null; } }
+
+/* ========== Sync chip UI ========== */
+function setSync(kind, text) {
+  const el = document.getElementById('sync-chip');
+  el.className = 'sync-chip ' + (kind === 'local' ? '' : kind);
+  document.getElementById('sync-text').textContent = text;
+}
+
+/* ========== Side sheet ========== */
 function openDetail(id) {
-  const r = DATA.rows.find(x => x.id === id);
+  const r = allRows().find(x => x.id === id);
   if (!r) return;
   CURRENT_ID = id;
   const panel = document.getElementById('detail');
   const inner = document.getElementById('detail-inner');
   panel.classList.add('open');
 
-  const notes = loadNotes();
-  const note = notes[id] || { text: '', updated: '' };
   const idx = FILTERED.findIndex(x => x.id === id);
+  const updatedTxt = r.notes_updated ? 'Saved ' + new Date(r.notes_updated).toLocaleString() : 'Not saved yet';
 
   inner.innerHTML = `
     <div class="detail-head">
@@ -493,20 +845,23 @@ function openDetail(id) {
       <span style="color:var(--muted);">${esc(r.owner)}</span>
     </div>
     <div class="kv-grid">
-      <div class="k">Owner</div><div class="v">${esc(r.owner) || '—'}</div>
-      <div class="k">Criticality</div><div class="v">${esc(r.criticality) || '—'}</div>
+      <div class="k">Owner</div><div class="v editable" id="detail-owner" title="Click to edit">${esc(r.owner) || '—'}</div>
+      <div class="k">Criticality</div><div class="v"><span class="chip ${critClass(r.criticality)} crit-pick" id="detail-crit" data-id="${esc(id)}" title="Click to change">${esc(r.criticality) || '—'}</span></div>
       <div class="k">Status</div><div class="v">${esc(r.status) || '—'}</div>
     </div>
     <div class="longtext">
-      ${r.next_action ? `<div class="block"><h4>Next action &amp; due date</h4><p>${linkify(r.next_action)}</p></div>` : ''}
+      <div class="block">
+        <h4>Next action &amp; due date</h4>
+        <p class="editable" id="detail-next" title="Click to edit">${r.next_action ? linkify(r.next_action) : '<span style="opacity:0.5;">Click to add next action…</span>'}</p>
+      </div>
     </div>
     <div class="notes-section">
       <div class="notes-head">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
         <label for="note-ta">My notes &amp; updates</label>
-        <span class="saved" id="saved-indicator">${note.updated ? 'Saved ' + new Date(note.updated).toLocaleString() : 'Not saved yet'}</span>
+        <span class="saved" id="saved-indicator">${updatedTxt}</span>
       </div>
-      <textarea id="note-ta" placeholder="Add follow-ups, decisions, who to chase…">${esc(note.text)}</textarea>
+      <textarea id="note-ta" placeholder="Add follow-ups, decisions, who to chase…">${esc(r.notes)}</textarea>
     </div>
     <div class="nav-arrows">
       <button id="prev-btn" ${idx <= 0 ? 'disabled' : ''}>← Prev</button>
@@ -514,18 +869,29 @@ function openDetail(id) {
       <span class="pos">${idx + 1} / ${FILTERED.length}</span>
     </div>`;
 
+  // Notes auto-save
   const ta = document.getElementById('note-ta');
   let timer;
   ta.addEventListener('input', () => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      const n = loadNotes();
-      n[id] = { text: ta.value, updated: new Date().toISOString() };
-      saveNotes(n);
+    timer = setTimeout(async () => {
+      await setNote(id, ta.value);
       document.getElementById('saved-indicator').textContent = 'Saved ' + new Date().toLocaleString();
-      render();
-      document.querySelectorAll('.card').forEach(el => el.classList.toggle('active', el.dataset.id === id));
-    }, 300);
+    }, 500);
+  });
+
+  // Inline edits in detail
+  document.getElementById('detail-owner').addEventListener('click', ev => {
+    ev.stopPropagation();
+    startDetailEdit('detail-owner', id, 'owner');
+  });
+  document.getElementById('detail-next').addEventListener('click', ev => {
+    ev.stopPropagation();
+    startDetailEdit('detail-next', id, 'next_action');
+  });
+  document.getElementById('detail-crit').addEventListener('click', ev => {
+    ev.stopPropagation();
+    openCritMenu(ev.currentTarget, id);
   });
 
   document.getElementById('prev-btn').onclick = () => navigate(-1);
@@ -548,7 +914,39 @@ function navigate(d) {
   if (next) openDetail(next.id);
 }
 
-/* ---------- Dropdowns ---------- */
+function startDetailEdit(elId, id, field) {
+  const el = document.getElementById(elId);
+  if (!el || el.classList.contains('editing')) return;
+  const current = (OVERRIDES.overrides[id] && OVERRIDES.overrides[id][field])
+                  ?? (DATA.rows.find(x => x.id === id) || {})[field] ?? '';
+  el.classList.add('editing');
+  el.innerHTML = '';
+  const input = document.createElement(field === 'next_action' ? 'textarea' : 'input');
+  if (input.tagName === 'INPUT') input.type = 'text';
+  input.value = current;
+  input.style.cssText = 'width:100%;background:transparent;color:inherit;border:0;outline:none;font:inherit;resize:vertical;';
+  if (input.tagName === 'TEXTAREA') input.rows = 3;
+  el.appendChild(input);
+  input.focus();
+  input.select();
+
+  const commit = async (save) => {
+    el.classList.remove('editing');
+    if (save) {
+      const val = input.value.trim();
+      await setOverride(id, field, val || null);
+    } else {
+      openDetail(id);
+    }
+  };
+  input.addEventListener('blur', () => commit(true));
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); commit(false); }
+    if (e.key === 'Enter' && (input.tagName === 'INPUT' || e.metaKey || e.ctrlKey)) { e.preventDefault(); input.blur(); }
+  });
+}
+
+/* ========== Dropdowns ========== */
 function populateSelect(id, values, placeholder) {
   const el = document.getElementById(id);
   const current = el.value;
@@ -558,7 +956,7 @@ function populateSelect(id, values, placeholder) {
   el.value = current;
 }
 
-/* ---------- Toast ---------- */
+/* ========== Toast ========== */
 function toast(kind, title, body, ms = 3500) {
   const t = document.getElementById('toast');
   t.className = 'toast ' + kind;
@@ -567,13 +965,9 @@ function toast(kind, title, body, ms = 3500) {
   if (ms > 0) { clearTimeout(window.__toastTimer); window.__toastTimer = setTimeout(() => t.classList.remove('show'), ms); }
 }
 
-/* ---------- Refresh button ---------- */
-const IS_LOCAL = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)$/.test(location.hostname);
+/* ========== Refresh button ========== */
 function setupRefreshButton() {
   const btn = document.getElementById('refresh-btn');
-  const label = document.getElementById('refresh-label');
-  label.textContent = IS_LOCAL ? 'Reload' : 'Reload';
-  btn.title = 'Pull latest data.json';
   btn.addEventListener('click', async () => {
     btn.classList.add('spinning'); btn.disabled = true;
     try {
@@ -587,17 +981,98 @@ function setupRefreshButton() {
   });
 }
 
-/* ---------- Load ---------- */
+/* ========== Settings modal ========== */
+function setupSettings() {
+  const chip = document.getElementById('sync-chip');
+  const modal = document.getElementById('settings-modal');
+  const input = document.getElementById('pat-input');
+  chip.style.cursor = 'pointer';
+  chip.addEventListener('click', () => {
+    input.value = PAT || '';
+    modal.classList.add('show');
+    setTimeout(() => input.focus(), 50);
+  });
+  document.getElementById('pat-cancel').addEventListener('click', () => modal.classList.remove('show'));
+  document.getElementById('pat-save').addEventListener('click', async () => {
+    PAT = input.value.trim();
+    if (PAT) localStorage.setItem(PAT_KEY, PAT); else localStorage.removeItem(PAT_KEY);
+    modal.classList.remove('show');
+    if (PAT) {
+      setSync('syncing', 'Verifying…');
+      try {
+        const fresh = await fetchOverridesFromGitHub();
+        OVERRIDES_SHA = fresh.sha;
+        // Merge: remote wins on fields present remotely; local-only additions kept
+        OVERRIDES = fresh.content;
+        render();
+        // Flush pending if any
+        const p = loadPending();
+        if (p) { OVERRIDES = p; await scheduleWrite(); } else setSync('ok', 'Synced');
+      } catch (e) {
+        setSync('error', 'PAT invalid or no access');
+        toast('err', 'GitHub access failed', String(e));
+      }
+    } else {
+      setSync('local', 'Local only · set PAT');
+    }
+  });
+  modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('show'); });
+}
+
+/* ========== Initial load ========== */
 async function load() {
   const resp = await fetch('data/data.json?_=' + Date.now(), { cache: 'no-store' });
   DATA = await resp.json();
   const gen = new Date(DATA.generated_at);
   document.getElementById('sub').textContent = `${DATA.row_count} topics · last synced ${gen.toLocaleString()}`;
   populateSelect('owner', DATA.rows.map(r => r.owner), 'All owners');
+
+  // Load overrides
+  try {
+    // First try the static file served alongside the page — works without a PAT
+    const r = await fetch('data/overrides.json?_=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) OVERRIDES = await r.json();
+  } catch {}
+
+  // If PAT is set, pull the authoritative version from GitHub (with sha for writes)
+  if (PAT) {
+    try {
+      const fresh = await fetchOverridesFromGitHub();
+      OVERRIDES_SHA = fresh.sha;
+      OVERRIDES = fresh.content;
+      setSync('ok', 'Synced');
+    } catch (e) {
+      setSync('error', 'PAT error');
+    }
+  } else {
+    setSync('local', 'Local only · set PAT');
+  }
+
+  // Migrate legacy local-only notes into overrides (one-time, local-only)
+  const legacy = loadLegacyNotes();
+  let migrated = 0;
+  Object.entries(legacy).forEach(([id, n]) => {
+    if (n && n.text && !(OVERRIDES.overrides[id]?.notes)) {
+      OVERRIDES.overrides[id] = OVERRIDES.overrides[id] || {};
+      OVERRIDES.overrides[id].notes = n.text;
+      OVERRIDES.overrides[id].notes_updated = n.updated || new Date().toISOString();
+      migrated++;
+    }
+  });
+  if (migrated > 0) {
+    localStorage.removeItem(NOTES_KEY);
+    toast('ok', 'Migrated local notes', `${migrated} note${migrated > 1 ? 's' : ''} moved to GitHub sync`);
+    if (PAT) await scheduleWrite();
+  }
+
+  // Flush any pending offline changes
+  const p = loadPending();
+  if (p && PAT) { OVERRIDES = p; await scheduleWrite(); }
+
   render();
 }
 
-/* ---------- Events ---------- */
+/* ========== Events ========== */
 document.getElementById('search').addEventListener('input', e => { STATE.search = e.target.value; render(); });
 document.getElementById('criticality').addEventListener('change', e => { STATE.criticality = e.target.value; render(); });
 document.getElementById('owner').addEventListener('change', e => { STATE.owner = e.target.value; render(); });
@@ -616,7 +1091,7 @@ document.getElementById('clear').addEventListener('click', () => {
   render();
 });
 
-/* ---------- Keyboard ---------- */
+/* ========== Keyboard ========== */
 window.addEventListener('keydown', e => {
   const inField = ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName);
   if (e.key === '/' && !inField) { e.preventDefault(); const s = document.getElementById('search'); s.focus(); s.select(); }
@@ -631,6 +1106,7 @@ window.addEventListener('keydown', e => {
 });
 
 setupRefreshButton();
+setupSettings();
 load();
 </script>
 </body>
