@@ -204,6 +204,7 @@
   .chip.crit-low { background: rgba(74,222,128,0.12); color: var(--low); border-color: rgba(74,222,128,0.3); }
   .chip.crit-tbd { background: rgba(148,163,184,0.12); color: var(--tbd); border-color: rgba(148,163,184,0.3); }
   .chip.has-note { background: rgba(74,222,128,0.1); color: var(--low); border-color: rgba(74,222,128,0.3); }
+  .chip.has-remarks { background: rgba(167,139,250,0.12); color: var(--accent-2); border-color: rgba(167,139,250,0.35); }
   .chip.has-override { background: rgba(110,168,254,0.12); color: var(--accent); border-color: rgba(110,168,254,0.35); }
 
   /* ====== Drag + inline edit styling ====== */
@@ -462,6 +463,7 @@ function mergedRow(r) {
     criticality:  ov.criticality  ?? r.criticality,
     owner:        ov.owner        ?? r.owner,
     next_action:  ov.next_action  ?? r.next_action,
+    remarks:      ov.remarks      ?? r.remarks ?? '',
     notes:        ov.notes        ?? '',
     notes_updated: ov.notes_updated ?? '',
     _ov: ov,
@@ -470,7 +472,7 @@ function mergedRow(r) {
 function allRows() { return DATA.rows.map(mergedRow); }
 function hasOverride(r) {
   const ov = r._ov || {};
-  return !!(ov.status || ov.criticality || ov.owner || ov.next_action);
+  return !!(ov.status || ov.criticality || ov.owner || ov.next_action || ov.remarks);
 }
 function hasNote(r) { return !!(r.notes && r.notes.trim()); }
 
@@ -482,7 +484,7 @@ function applyFilters() {
     if (STATE.owner && r.owner !== STATE.owner) return false;
     if (STATE.onlyNotes && !hasNote(r)) return false;
     if (q) {
-      const hay = [r.topic, r.owner, r.next_action, r.criticality, r.status, r.notes].join(' ').toLowerCase();
+      const hay = [r.topic, r.owner, r.next_action, r.remarks, r.criticality, r.status, r.notes].join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -583,6 +585,7 @@ function cardHtml(r) {
   const crit = (r.criticality || '').trim();
   const noted = hasNote(r);
   const edited = hasOverride(r);
+  const hasRemarks = !!(r.remarks && r.remarks.trim());
   return `
     <div class="card ${critClass(crit)}" data-id="${esc(r.id)}" draggable="true">
       <div class="stripe"></div>
@@ -592,6 +595,7 @@ function cardHtml(r) {
       <div class="chips">
         ${crit ? `<span class="chip ${critClass(crit)} crit-pick" data-id="${esc(r.id)}" title="Click to change criticality">${esc(crit)}</span>`
                : `<span class="chip crit-pick" data-id="${esc(r.id)}" title="Set criticality">Set criticality</span>`}
+        ${hasRemarks ? `<span class="chip has-remarks" title="Has remarks by TÜV NORD — open card to view">💬 remarks</span>` : ''}
         ${noted ? `<span class="chip has-note">✎ noted</span>` : ''}
         ${edited ? `<span class="chip has-override" title="Edited since last sheet refresh">● edited</span>` : ''}
       </div>
@@ -707,7 +711,7 @@ async function onDrop(e) {
 }
 
 /* ========== Set override + persist ========== */
-async function setOverride(id, field, value) {
+async function setOverride(id, field, value, opts) {
   // Remove override if value equals current sheet value or is null/empty
   const row = DATA.rows.find(x => x.id === id);
   if (!row) return;
@@ -854,6 +858,10 @@ function openDetail(id) {
         <h4>Next action &amp; due date</h4>
         <p class="editable" id="detail-next" title="Click to edit">${r.next_action ? linkify(r.next_action) : '<span style="opacity:0.5;">Click to add next action…</span>'}</p>
       </div>
+      <div class="block">
+        <h4>Remarks by TÜV NORD</h4>
+        <p class="editable" id="detail-remarks" title="Click to edit" style="white-space:pre-wrap;">${r.remarks ? linkify(r.remarks) : '<span style="opacity:0.5;">Click to add remarks…</span>'}</p>
+      </div>
     </div>
     <div class="notes-section">
       <div class="notes-head">
@@ -889,6 +897,10 @@ function openDetail(id) {
     ev.stopPropagation();
     startDetailEdit('detail-next', id, 'next_action');
   });
+  document.getElementById('detail-remarks').addEventListener('click', ev => {
+    ev.stopPropagation();
+    startDetailEdit('detail-remarks', id, 'remarks');
+  });
   document.getElementById('detail-crit').addEventListener('click', ev => {
     ev.stopPropagation();
     openCritMenu(ev.currentTarget, id);
@@ -921,11 +933,12 @@ function startDetailEdit(elId, id, field) {
                   ?? (DATA.rows.find(x => x.id === id) || {})[field] ?? '';
   el.classList.add('editing');
   el.innerHTML = '';
-  const input = document.createElement(field === 'next_action' ? 'textarea' : 'input');
+  const isLong = (field === 'next_action' || field === 'remarks');
+  const input = document.createElement(isLong ? 'textarea' : 'input');
   if (input.tagName === 'INPUT') input.type = 'text';
   input.value = current;
   input.style.cssText = 'width:100%;background:transparent;color:inherit;border:0;outline:none;font:inherit;resize:vertical;';
-  if (input.tagName === 'TEXTAREA') input.rows = 3;
+  if (input.tagName === 'TEXTAREA') input.rows = field === 'remarks' ? 8 : 3;
   el.appendChild(input);
   input.focus();
   input.select();
@@ -933,7 +946,13 @@ function startDetailEdit(elId, id, field) {
   const commit = async (save) => {
     el.classList.remove('editing');
     if (save) {
-      const val = input.value.trim();
+      let val = input.value;
+      // For long text fields keep internal whitespace; just strip leading/trailing blank lines
+      if (field === 'remarks' || field === 'next_action') {
+        val = val.replace(/^\s+|\s+$/g, '');
+      } else {
+        val = val.trim();
+      }
       await setOverride(id, field, val || null);
     } else {
       openDetail(id);
