@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-09T11:56:12.584Z",
+  "updated_at": "2026-12-09T11:56:14.117Z",
   "overrides": {
     "9bc8a295a34d": {
       "notes": "Fix will be available by January due to delayed deployment.",
@@ -11,8 +11,8 @@
       "notes_updated": "2026-12-09T09:43:52.099Z"
     },
     "ab0e1a1f373c": {
-      "notes": "Bidirectional replication support only for S4 HANA and not for",
-      "notes_updated": "2026-12-09T11:56:12.584Z"
+      "notes": "Bidirectional replication support only for S4 HANA",
+      "notes_updated": "2026-12-09T11:56:14.117Z"
     }
   }
 }
