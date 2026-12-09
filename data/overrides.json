@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-09T12:24:09.586Z",
+  "updated_at": "2026-12-09T12:24:10.404Z",
   "overrides": {
     "9bc8a295a34d": {
       "notes": "Fix will be available by January due to delayed deployment.",
@@ -19,8 +19,8 @@
       "notes_updated": "2026-12-09T12:00:18.930Z"
     },
     "a986677c2008": {
-      "notes": "Here is the webcast link https://www.sap.com/cmp/wlp/cx-webcasts/index.html#sales",
-      "notes_updated": "2026-12-09T12:24:09.585Z"
+      "notes": "Here is the webcast link https://www.sap.com/cmp/wlp/cx-webcasts/index.html#sales\n",
+      "notes_updated": "2026-12-09T12:24:10.404Z"
     }
   }
 }
