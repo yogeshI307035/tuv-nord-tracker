@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-09T12:26:35.338Z",
+  "updated_at": "2026-12-09T12:26:36.383Z",
   "overrides": {
     "9bc8a295a34d": {
       "notes": "Fix will be available by January due to delayed deployment.",
@@ -23,8 +23,8 @@
       "notes_updated": "2026-12-09T12:24:12.470Z"
     },
     "fb99020075fd": {
-      "notes": "sent message to Ashwin, will get the fee",
-      "notes_updated": "2026-12-09T12:26:35.338Z"
+      "notes": "sent message to Ashwin, will get the feedback",
+      "notes_updated": "2026-12-09T12:26:36.383Z"
     }
   }
 }
