@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-09T12:10:36.249Z",
+  "updated_at": "2026-12-09T12:24:09.586Z",
   "overrides": {
     "9bc8a295a34d": {
       "notes": "Fix will be available by January due to delayed deployment.",
@@ -17,6 +17,10 @@
     "316c10f9cf23": {
       "notes": "Wanted to check, is it only hierarchy or something else also needs to be replicated",
       "notes_updated": "2026-12-09T12:00:18.930Z"
+    },
+    "a986677c2008": {
+      "notes": "Here is the webcast link https://www.sap.com/cmp/wlp/cx-webcasts/index.html#sales",
+      "notes_updated": "2026-12-09T12:24:09.585Z"
     }
   }
 }
