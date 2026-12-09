@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-09T13:02:07.076Z",
+  "updated_at": "2026-12-09T13:02:14.342Z",
   "overrides": {
     "9bc8a295a34d": {
       "notes": "Fix will be available by January due to delayed deployment.",
@@ -27,8 +27,8 @@
       "notes_updated": "2026-12-09T12:26:36.383Z"
     },
     "7b6631594b0f": {
-      "notes": "Here is the details around what's supported so far in change project https://help.sap.com/docs/CX_NG_SALES/ea5ff8b9460a43cb8765a3c07d3421fe/97ba436219644e0fbb17812eb74f5c0b.html?locale=en-US&ai=true. ",
-      "notes_updated": "2026-12-09T13:02:07.076Z"
+      "notes": "Here is the details around what's supported so far in change project https://help.sap.com/docs/CX_NG_SALES/ea5ff8b9460a43cb8765a3c07d3421fe/97ba436219644e0fbb17812eb74f5c0b.html?locale=en-US&ai=true. In case something you are looking for ",
+      "notes_updated": "2026-12-09T13:02:14.342Z"
     }
   }
 }
