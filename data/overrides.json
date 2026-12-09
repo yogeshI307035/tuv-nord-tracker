@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-09T13:18:49.496Z",
+  "updated_at": "2026-12-09T13:18:51.014Z",
   "overrides": {
     "9bc8a295a34d": {
       "notes": "Fix will be available by January due to delayed deployment.",
@@ -31,8 +31,8 @@
       "notes_updated": "2026-12-09T13:02:14.342Z"
     },
     "4f9e4b98ff71": {
-      "notes": "There are few customizations and configurations are there per document type like status and party determ. Please explain",
-      "notes_updated": "2026-12-09T13:18:49.496Z"
+      "notes": "There are few customizations and configurations are there per document type like status and party determination. Please explain",
+      "notes_updated": "2026-12-09T13:18:51.014Z"
     }
   }
 }
