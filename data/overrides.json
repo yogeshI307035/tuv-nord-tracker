@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-09T13:20:34.178Z",
+  "updated_at": "2026-12-09T13:20:37.738Z",
   "overrides": {
     "9bc8a295a34d": {
       "notes": "Fix will be available by January due to delayed deployment.",
@@ -11,8 +11,8 @@
       "notes_updated": "2026-12-09T09:43:52.099Z"
     },
     "ab0e1a1f373c": {
-      "notes": "Bidirectional replication support only for S4 HANA, can you create an influence for this t",
-      "notes_updated": "2026-12-09T13:20:34.178Z"
+      "notes": "Bidirectional replication support only for S4 HANA, can you create an influence for this so that PM ca",
+      "notes_updated": "2026-12-09T13:20:37.738Z"
     },
     "316c10f9cf23": {
       "notes": "Wanted to check, is it only hierarchy or something else also needs to be replicated",
